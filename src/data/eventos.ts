@@ -184,6 +184,53 @@ export const proximoDomingo = proximaOcorrenciaSemanal(0);
 
 export const eventos: Evento[] = [
   {
+    slug: 'american-night',
+    nome: 'American Night',
+    categoria: 'Festa',
+    estilo: 'Funk',
+    produtora: 'Night Market',
+    local: 'Night Market',
+    cidade: 'Belo Horizonte',
+    endereco: 'Rua Wilson Rocha Lima, 137 | Estoril',
+    dataISO: '2026-12-05',
+    dataLabel: '05 DEZ 2026',
+    diaSemana: 'Sábado',
+    horaAbertura: '22:00',
+    horaFim: '05:00', // término 05h (veio no schema do Nittio: endDate 06/12 05:00)
+    classificacao: '18 anos',
+    exclusiva: true,
+    imagem: '/eventos/american-night.webp', // flyer (retrato, Nittio)
+    imagemHero: '/eventos/american-night-banner.webp', // banner 16/9 composto do flyer
+    cor: '#dc2626', // vermelho do flyer
+    descricao: `AMERICAN NIGHT
+
+Your movie, your rules.
+
+Sabe aquelas festas americanas que parecem ter saído direto de um filme? Agora é a sua vez de viver essa experiência. A AMERICAN NIGHT chega ao Night Market com toda a irreverência das house parties: muita música, gente bonita e momentos pra lembrar.
+
+A única regra é aproveitar até o último minuto. Chame os amigos, entre no clima e prepare-se para uma noite daquelas que rendem história no dia seguinte.`,
+    metaDesc:
+      'American Night no Night Market, Estoril (BH): house party americana no rooftop, sábado 05/12 a partir das 22h. Festa 18+ com desconto exclusivo.',
+    lineup: [],
+    ingressos: [],
+    regras: [
+      'Classificação etária: 18 anos. Menores não entram, mesmo acompanhados dos pais ou responsáveis.',
+      'Não é permitida a entrada com camisas de time de futebol, correntes grossas, regatas, chinelos e papetes.',
+      'Ingresso pessoal e nominal: obrigatório documento oficial com foto, junto do ingresso, para validar a titularidade.',
+      'Não são aceitos fotos ou prints de documento, apenas o original ou em aplicativo oficial.',
+      'Proibida a entrada de perfumes, sprays, líquidos, maquiagens pontiagudas, espelhos e itens similares.',
+      'Ao entrar, você autoriza o uso de imagem, vídeo e áudio na comunicação do Night Market e seus eventos.',
+    ],
+    // Venda via VipMe, com o código de promoter da TicketHubh (id_promoter=48412). Link enviado pelo usuário.
+    linkCompra: 'https://events.vipme.com.br/2480355/553631?id_promoter=48412',
+    ctaCompra: 'Garantir Desconto',
+    linkCondicoes: 'https://wa.link/rsna7d', // WhatsApp de condições específico do evento
+    ctaCondicoes: 'Condições Especiais',
+    // GRUPO_NIGHT_MARKET (espelhado de produtoras.ts; não importado p/ evitar ciclo eventos↔produtoras)
+    linkGrupo: 'https://chat.whatsapp.com/FfeQQmR6XMvDNlH15IPsPs',
+    ctaGrupo: 'Grupo VIP do Night Market',
+  },
+  {
     slug: 'versus-f2f',
     nome: 'VERSUS | F2F',
     categoria: 'Festa',

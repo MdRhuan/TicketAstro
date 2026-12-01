@@ -5,18 +5,14 @@ import { eventoPassado } from '../data/eventos';
 // (o banner de merch não tem data e fica sempre visível).
 const eventos = [
   {
-    // Banner de merch (não é evento): link externo para a loja + CTA próprio.
-    slug: 'ermos',
-    titulo: 'Ermos · Nova Coleção',
-    data: '',
-    local: '10% de desconto no link exclusivo',
-    cidade: '',
-    cor: '#ffffff', // banner é branco → card branco para o 'contain' encostar sem moldura
-    imagem: '/banner-ermos.webp',
-    contain: true, // banner paisagem: mostra inteiro, sem cortar as pontas
-    href: 'https://v1nj3d-ru.myshopify.com/discount/ERMOS-00878',
-    cta: 'Garanta já',
-    ga: 'clique_ermos',
+    slug: 'american-night',
+    titulo: 'American Night',
+    data: '05 DEZ 2026',
+    dataISO: '2026-12-05',
+    local: 'Night Market',
+    cidade: '', // sem cidade no card da home → mostra só "Night Market"
+    cor: '#dc2626',
+    imagem: '/eventos/american-night-banner.webp',
   },
   {
     slug: 'versus-f2f',
@@ -577,12 +573,12 @@ const visiveis = eventos.filter((e) => {
     // Clicar nas bolinhas
     dots.forEach((d, i) => d.addEventListener('click', () => irManual(i)));
 
-    // Clique no CTA de saída (ex.: loja Ermos) → evento nomeado no GA4.
+    // Clique no CTA de saída de um card com link externo → evento nomeado no GA4.
     // gtag só existe após o consentimento; sem ele, não faz nada.
     infoLink.addEventListener('click', () => {
       const ga = infoLink.dataset.ga;
       const gtag = (window as any).gtag;
-      if (ga && typeof gtag === 'function') gtag('event', ga, { evento: 'ermos' });
+      if (ga && typeof gtag === 'function') gtag('event', ga);
     });
 
     // Pausa ao interagir; retoma ao sair
