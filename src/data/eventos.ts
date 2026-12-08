@@ -306,11 +306,11 @@ Quer ficar ainda mais perto da ação? Tenha acesso aos bastidores da pista, pro
     local: 'Night Market',
     cidade: 'Belo Horizonte',
     endereco: 'Rua Wilson Rocha Lima, 137 | Estoril',
-    dataISO: '2026-11-26',
-    dataLabel: '26 NOV 2026',
-    diaSemana: 'Quinta-feira',
-    horaAbertura: '22:00',
-    horaFim: '03:30', // término 03h30 (veio no schema do Nittio)
+    dataISO: '2026-12-11',
+    dataLabel: '11 DEZ 2026',
+    diaSemana: 'Sexta-feira',
+    horaAbertura: '21:00', // "a partir das 21h" na página da VipMe desta edição
+    horaFim: '03:30', // término da edição anterior (Nittio); não confirmado p/ 11/12
     classificacao: '18 anos',
     exclusiva: true,
     imagem: '/eventos/saideira.webp', // flyer "Edição Férias" (retrato, Nittio)
@@ -336,8 +336,8 @@ Porque toda boa semana merece uma grande Saideira.`,
       'O couvert e os ingressos podem ser cobrados na portaria, com valores sujeitos a alteração.',
       'Ao entrar, você autoriza o uso de imagem, vídeo e áudio na comunicação do Night Market e seus eventos.',
     ],
-    // Venda via VipMe, com o código de promoter da TicketHubh (id_promoter=48412). Link enviado pelo usuário.
-    linkCompra: 'https://events.vipme.com.br/2480054/552062?id_promoter=48412',
+    // Venda via VipMe, com o código de promoter da TicketHubh (id_promoter=48412). Nova edição (11/12), link enviado pelo usuário.
+    linkCompra: 'https://events.vipme.com.br/2480733/555325?id_promoter=48412',
     ctaCompra: 'Colocar Nome Na Lista',
     linkCondicoes: 'https://wa.link/yvtoa5',
     ctaCondicoes: 'Condições Especiais',
