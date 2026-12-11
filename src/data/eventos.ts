@@ -568,6 +568,59 @@ Não deixe para a última hora: garanta seu ingresso e venha viver uma das virad
     ctaGrupo: 'Grupo De Descontos',
   },
   {
+    slug: 'reveillon-do-raro-2027',
+    nome: 'Réveillon do Raro 2027',
+    categoria: 'Festa',
+    estilo: 'Eletrônica', // open format multi-gênero; pareado com o estilo do Réveillon do Night
+    produtora: 'Raro', // casa com a produtora publicada → link "Produção: Raro" sai automático em [slug].astro
+    local: 'Expominas', // venue FIXO confirmado na Sympla (diferente das festas itinerantes da Raro)
+    cidade: 'Belo Horizonte',
+    endereco: 'Avenida Amazonas, 6200 | Gameleira',
+    dataISO: '2026-12-31',
+    dataLabel: '31 DEZ 2026',
+    diaSemana: 'Quinta-feira',
+    horaAbertura: '22:00',
+    horaFim: '06:00', // Sympla confirma "22h às 06h" → habilita o endDate no schema
+    classificacao: '18 anos',
+    exclusiva: true,
+    imagem: '/eventos/reveillon-do-raro-2027.webp', // capa 4:5 composta da arte oficial do Sympla
+    imagemHero: '/eventos/reveillon-do-raro-2027-banner.webp', // banner da arte oficial do Sympla (1280x670)
+    cor: '#1c2f7a', // azul royal da arte
+    descricao: `RÉVEILLON DO RARO 2027
+
+A virada para 2027 no Expominas: 8 horas de festa em espaço coberto, então se chover a festa segue igual.
+
+Full Open Bar Premium e Full Open Food inclusos no ingresso, da meia-noite às 6 da manhã. Sua única missão é curtir a virada.
+
+LINE-UP: 5 atrações, 5 estilos, do pagode ao eletrônico.
+Fred Freitas (Open Format), Greg & Gont (Eletrônico e Funk), Hott (Pagode e Axé), Lucas & Vitor (Sertanejo) e Stoll (Funk).
+
+OPEN BAR com Spaten, Jameson, Beefeater, Absolut, Red Bull, Campari, Aperol e Coca-Cola. OPEN FOOD das 23h às 3h, com massa farfalle, hambúrguer e batata frita.
+
+Para maiores de 18 anos, com documento oficial com foto na entrada.`,
+    metaDesc:
+      'Réveillon do Raro 2027 no Expominas (BH): virada com Full Open Bar Premium, Open Food e line-up de 5 atrações. 31/12, das 22h às 6h. 18+. Garanta o desconto.',
+    lineup: [],
+    ingressos: [],
+    regras: [
+      'Classificação etária: 18 anos. Menores não entram, mesmo acompanhados ou com autorização dos responsáveis.',
+      'Ingressos nominais. A transferência de titularidade é permitida até uma semana antes do evento; ingressos do pré-lote não podem ser transferidos.',
+      'Entrada só com documento oficial com foto, junto do ingresso.',
+      'Todos os ingressos já saem com o valor de meia-entrada (Lei nº 12.933/2013).',
+      'Evento sujeito a mudança de horário e local.',
+      'Ao comprar, você autoriza o compartilhamento de telefone, e-mail e data de nascimento com o organizador para ações de marketing.',
+    ],
+    // Compra com desconto direto no WhatsApp do número informado pelo usuário, com mensagem pronta.
+    // (Antes apontava para a Sympla com ?d=THUB; trocado a pedido do usuário.)
+    linkCompra:
+      'https://wa.me/5531984235225?text=Oii%2C%20vim%20pelo%20site%20e%20quero%20comprar%20o%20R%C3%89VEILLON%20RARO%202027%20com%20desconto',
+    ctaCompra: 'Garantir Desconto',
+    ctaCondicoes: 'Condições Especiais',
+    // Grupo de descontos da Raro (espelha GRUPO_RARO de produtoras.ts; não importado p/ evitar ciclo eventos↔produtoras)
+    linkGrupo: 'https://chat.whatsapp.com/D3mYzSmSXga2J2pM96PdkK?s=cl&p=i&mlu=4&ilr=4&iam=2',
+    ctaGrupo: 'Grupo VIP da Raro',
+  },
+  {
     slug: 'boca-a-boca',
     nome: 'Boca a Boca',
     categoria: 'Festa',
