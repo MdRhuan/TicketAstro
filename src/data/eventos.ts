@@ -483,13 +483,13 @@ E já fica o aviso: não adianta deixar pra decidir em cima da hora e depois cho
     local: 'Night Market',
     cidade: 'Belo Horizonte',
     endereco: 'Rua Wilson Rocha Lima, 137 | Estoril',
-    // Data FIXADA nesta edição confirmada (domingo, 13/12/2026). Antes usava
+    // Data FIXADA nesta edição confirmada (domingo, 20/12/2026). Antes usava
     // proximoDomingo (recorrente), mas isso só recalcula a cada deploy; sem
     // rebuild agendado, o build travou no domingo anterior (15/11) e a página
     // saiu com data vencida. Para voltar ao automático de todo domingo, troque
     // de volta para proximoDomingo.dataISO / .dataLabel / .diaSemana.
-    dataISO: '2026-12-13',
-    dataLabel: '13 DEZ 2026',
+    dataISO: '2026-12-20',
+    dataLabel: '20 DEZ 2026',
     diaSemana: 'Domingo',
     horaAbertura: '15:00',
     classificacao: '18 anos',
@@ -519,7 +519,7 @@ Sunset.`,
     regras: [
       'Classificação etária: 18 anos.',
     ],
-    linkCompra: 'https://events.vipme.com.br/2481018/557048?id_promoter=12006',
+    linkCompra: 'https://listariocalifornia.vercel.app/',
     ctaCompra: 'Garantir Meu Nome Na Lista',
     linkCondicoes: 'https://wa.link/clilcl',
     ctaCondicoes: 'Comemorar Aniversário',

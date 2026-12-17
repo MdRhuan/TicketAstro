@@ -82,8 +82,8 @@ const eventos = [
     categoria: 'Festa',
     local: 'Night Market',
     cidade: 'Belo Horizonte, MG',
-    dataISO: '2026-12-13', // fixado na edição confirmada (domingo, 13/12/2026)
-    dataLabel: '13 DEZ 2026',
+    dataISO: '2026-12-20', // fixado na edição confirmada (domingo, 20/12/2026)
+    dataLabel: '20 DEZ 2026',
     exclusiva: true,
     imagem: '/eventos/rio-california.webp',
     cor: '#e0592b',
@@ -219,7 +219,7 @@ const futuros = eventos.filter((e) => !eventoPassado(e));
                 <img
                   class="ev__img"
                   src={e.imagem}
-                  alt={`${e.nome} — ${e.local}, ${e.cidade}`}
+                  alt={`${e.nome} — ${e.local ? `${e.local}, ` : ''}${e.cidade}`}
                   loading="lazy"
                   decoding="async"
                   width="600"

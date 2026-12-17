@@ -410,7 +410,7 @@ const descMultilinha = e.descricao.includes('\n');
                   <div class="recirc__foto">
                     <img
                       src={p.imagem}
-                      alt={`${p.nome}, ${p.local}, ${p.cidade}`}
+                      alt={`${p.nome}${p.local ? `, ${p.local}` : ''}, ${p.cidade}`}
                       loading="lazy"
                       decoding="async"
                       width="600"
