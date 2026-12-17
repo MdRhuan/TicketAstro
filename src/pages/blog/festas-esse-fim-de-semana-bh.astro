@@ -1,0 +1,526 @@
+---
+// ─────────────────────────────────────────────────────────────────────────────
+// PÁGINA DINÂMICA: "Festas esse fim de semana em BH".
+// URL fixa: /blog/festas-esse-fim-de-semana-bh  (sempre a mesma; só o conteúdo muda)
+//
+// Segue o PADRÃO VISUAL do blog: hero full-bleed com capa + scrim + breadcrumb
+// (.mig) + meta (como em blog/[slug].astro), corpo com tipografia .art-* e lista
+// de itens no estilo das linhas .post de blog.astro.
+//
+// Lista sozinha as festas que caem na sexta/sábado/domingo do fim de semana
+// vigente, a partir dos eventos já cadastrados em src/data/eventos.ts.
+//
+// FRESCOR (importante): o site é ESTÁTICO. Esta página é calculada NO BUILD, no
+// fuso America/Sao_Paulo. Ela só avança para o fim de semana seguinte quando o
+// site é regerado. Por isso existe um rebuild diário agendado:
+//   .github/workflows/rebuild-diario.yml  → dispara um Deploy Hook da Vercel 1x/dia.
+// Sem esse rebuild, a página congela no fim de semana do último deploy.
+// ─────────────────────────────────────────────────────────────────────────────
+import { Image } from 'astro:assets';
+import capaFestas from '../../assets/CapaFestas.webp';
+import BaseHead from '../../components/BaseHead.astro';
+import Breadcrumbs from '../../components/schema/Breadcrumbs.astro';
+import { imagemLocal } from '../../lib/imagem';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import CookieConsent from '../../components/CookieConsent.astro';
+import FestaCard from '../../components/FestaCard.astro';
+import { eventos, eventosFuturos, fimEvento, GRUPO_OFERTAS, type Evento } from '../../data/eventos';
+
+const site = Astro.site!;
+
+// ── "Hoje" no fuso de São Paulo (o build roda em UTC) ──
+// Brasil sem horário de verão desde 2019, mas usamos Intl p/ não depender disso.
+const spDataFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const hojeISO = spDataFmt.format(new Date()); // "2026-12-17"
+
+// Dia da semana (0=Dom … 6=Sáb) à prova de fuso: lê a data ao meio-dia UTC, longe
+// das viradas de meia-noite que poderiam cair no dia errado.
+function diaObj(iso: string): Date {
+  return new Date(iso + 'T12:00:00Z');
+}
+function diaSemanaNum(iso: string): number {
+  return diaObj(iso).getUTCDay();
+}
+function somaDias(iso: string, n: number): string {
+  const d = diaObj(iso);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// A sexta do fim de semana vigente. Dom(0)→-2, Seg(1)→+4 … Sex(5)→0, Sáb(6)→-1.
+const w = diaSemanaNum(hojeISO);
+const offsetSexta = w === 0 ? -2 : 5 - w;
+const sextaISO = somaDias(hojeISO, offsetSexta);
+const fimDeSemana = [sextaISO, somaDias(sextaISO, 1), somaDias(sextaISO, 2)]; // sex, sáb, dom
+// Só de hoje em diante: se hoje é sábado, some a sexta; se é domingo, só o domingo.
+const diasJanela = fimDeSemana.filter((d) => d >= hojeISO);
+
+// Agrupa os eventos por dia do fim de semana, ordenados por horário de abertura.
+const porDia = diasJanela
+  .map((dia) => ({
+    dia,
+    lista: eventos
+      .filter((e) => e.dataISO === dia)
+      .sort((a, b) => a.horaAbertura.localeCompare(b.horaAbertura)),
+  }))
+  .filter((g) => g.lista.length > 0);
+
+const temEventos = porDia.length > 0;
+const eventosDoFds = porDia.flatMap((g) => g.lista);
+
+// Fallback quando o fim de semana inteiro está vazio: os próximos 6 futuros.
+const proximos: Evento[] = temEventos
+  ? []
+  : [...eventosFuturos].sort((a, b) => a.dataISO.localeCompare(b.dataISO)).slice(0, 6);
+
+// ── Formatação pt-BR (sempre no fuso de SP) ──
+const semanaLongoFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long' });
+const diaMesFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' });
+const mesFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long' });
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// "Sexta-feira, 18 de dezembro"
+const tituloDia = (iso: string) => `${cap(semanaLongoFmt.format(diaObj(iso)))}, ${diaMesFmt.format(diaObj(iso))}`;
+// "sexta" (sem o "-feira")
+const diaCurto = (iso: string) => semanaLongoFmt.format(diaObj(iso)).replace('-feira', '');
+// "18/12"
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+// Junta uma lista com vírgulas e "e" no final: ["a","b","c"] → "a, b e c".
+function juntar(arr: string[]): string {
+  if (arr.length <= 1) return arr[0] ?? '';
+  return `${arr.slice(0, -1).join(', ')} e ${arr[arr.length - 1]}`;
+}
+
+// "18, 19 e 20/12" (compacto, p/ o <title> caber na SERP). Cross-month: "31/10 e 01/11".
+function diasCompacto(dias: string[]): string {
+  if (!dias.length) return '';
+  const meses = new Set(dias.map((d) => d.slice(5, 7)));
+  if (meses.size === 1) return `${juntar(dias.map((d) => String(Number(d.slice(8, 10)))))}/${dias[0].slice(5, 7)}`;
+  return juntar(dias.map((d) => ddmm(d)));
+}
+
+// Intervalo curto p/ a linha de meta do hero: "18 a 20 de dezembro".
+function rangeFds(dias: string[]): string {
+  if (!dias.length) return '';
+  const primeiro = dias[0];
+  const ultimo = dias[dias.length - 1];
+  if (dias.length === 1) return `${Number(primeiro.slice(8, 10))} de ${mesFmt.format(diaObj(primeiro))}`;
+  const mesA = mesFmt.format(diaObj(primeiro));
+  const mesB = mesFmt.format(diaObj(ultimo));
+  const a = Number(primeiro.slice(8, 10));
+  const b = Number(ultimo.slice(8, 10));
+  return mesA === mesB ? `${a} a ${b} de ${mesA}` : `${a} de ${mesA} a ${b} de ${mesB}`;
+}
+
+// Faixa etária ("18 anos" → "18") — usada no schema Event. O card visível é
+// montado pelo FestaCard (data, local com regra do Estoril, idade e CTA num lugar só).
+const idadeDe = (e: Evento) => e.classificacao.match(/\d+/)?.[0];
+
+// ── Schema Event (espelha o da página de detalhe, sem @context por ser aninhado) ──
+function eventoSchema(e: Evento) {
+  const fim = fimEvento(e);
+  const idade = idadeDe(e);
+  const imagens = [
+    ...(e.imagemHero ? [new URL(imagemLocal(e.imagemHero), site).href] : []),
+    new URL(imagemLocal(e.imagem), site).href,
+  ];
+  // Só declara offers quando há preço real cadastrado — nunca inventa valor.
+  const ofertas = e.ingressos.flatMap((t) =>
+    t.lotes
+      .filter((l) => l.preco > 0)
+      .map((l) => ({
+        '@type': 'Offer',
+        name: `${t.tipo} · ${l.nome}`,
+        price: l.preco,
+        priceCurrency: 'BRL',
+        availability: l.estado === 'esgotado' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+        url: e.linkCompra,
+      })),
+  );
+  return {
+    '@type': 'Event',
+    name: e.nome,
+    url: new URL(`/eventos/${e.slug}/`, site).href,
+    startDate: `${e.dataISO}T${e.horaAbertura}:00-03:00`,
+    ...(fim ? { endDate: fim } : {}),
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    ...(idade ? { typicalAgeRange: `${idade}-` } : {}),
+    location: {
+      '@type': 'Place',
+      ...(e.local ? { name: e.local } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        ...(e.endereco ? { streetAddress: e.endereco.replace(/\s*\|\s*/g, ', ') } : {}),
+        addressLocality: e.cidade,
+        addressRegion: 'MG',
+        addressCountry: 'BR',
+      },
+    },
+    image: imagens,
+    description: e.descricao,
+    ...(e.produtora ? { organizer: { '@type': 'Organization', name: e.produtora } } : {}),
+    ...(ofertas.length ? { offers: ofertas } : {}),
+  };
+}
+
+// ItemList (um ListItem por festa do fim de semana) — só quando há festas.
+const itemListJsonLd = temEventos
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Festas esse fim de semana em BH',
+      itemListElement: eventosDoFds.map((e, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: new URL(`/eventos/${e.slug}/`, site).href,
+        item: eventoSchema(e),
+      })),
+    }
+  : null;
+
+// ── SEO ──
+const titulo = `Festas esse fim de semana em BH: ${diasCompacto(diasJanela)} | TicketHubh`;
+const desc =
+  'Festas em BH neste fim de semana: sexta, sábado e domingo, com local, horário e ingressos com desconto. Veja a programação e garanta seu nome na lista.';
+// OG social: prefere um banner landscape (16/9) de alguma festa do fim de semana — a capa
+// 4:5 (retrato) seria cortada no card do WhatsApp/Facebook. Sem banner, o BaseHead cai na
+// Capa padrão (1200x675, também landscape).
+const ogImagem = eventosDoFds.find((e) => e.imagemHero)?.imagemHero;
+
+// Frase dinâmica dos dias para o parágrafo de abertura: "sábado (19/12), domingo (20/12)…".
+// Com festa: lista só os dias que têm festa (não insinua festa num dia vazio).
+// Sem festa: lista a janela do fim de semana (contexto do estado vazio).
+const diasComFesta = porDia.map((g) => g.dia);
+const labelDiasIntro = juntar((temEventos ? diasComFesta : diasJanela).map((d) => `${diaCurto(d)} (${ddmm(d)})`));
+
+// Lista a renderizar como linhas .post (festas do fds, ou os próximos 6 no vazio).
+const linhas = temEventos ? [] : proximos;
+---
+
+<html lang="pt-BR">
+  <head>
+    <BaseHead title={titulo} description={desc} image={ogImagem} type="article" />
+    {itemListJsonLd && <script type="application/ld+json" set:html={JSON.stringify(itemListJsonLd)} />}
+    <Breadcrumbs
+      items={[
+        { name: 'Blog', path: '/blog' },
+        { name: 'Festas esse fim de semana em BH', path: '/blog/festas-esse-fim-de-semana-bh' },
+      ]}
+    />
+  </head>
+
+  <body>
+    <Nav />
+
+    <main>
+      <article class="art">
+        <header class="art-hero" style="--cor: var(--marca)">
+          <div class="art-hero__media">
+            <div class="art-hero__poster" aria-hidden="true"></div>
+            <Image
+              class="art-hero__img"
+              src={capaFestas}
+              widths={[800, 1280, 1920, 2400]}
+              sizes="100vw"
+              quality={72}
+              alt="Público em uma festa ao entardecer em Belo Horizonte"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <div class="art-hero__scrim"></div>
+          </div>
+          <div class="art-hero__inner">
+            <nav class="mig" aria-label="Você está em">
+              <a href="/blog">Blog</a>
+              <span aria-hidden="true">›</span>
+              <span>Guia</span>
+            </nav>
+            <h1 class="art-hero__titulo">Festas esse fim de semana em BH</h1>
+            <p class="art-hero__meta">Fim de semana de {rangeFds(diasJanela)}</p>
+          </div>
+        </header>
+
+        <div class="art-body">
+          <p class="art-lead">
+            {
+              temEventos
+                ? `Procurando as melhores festas em BH essa semana? Reunimos as festas de ${labelDiasIntro} com horário, local e ingresso com desconto. Toque na festa para ver os detalhes e garantir o seu nome.`
+                : `Procurando as melhores festas em BH essa semana? Ainda não há festa confirmada para este fim de semana (${labelDiasIntro}), mas já tem evento marcado logo adiante.`
+            }
+          </p>
+
+          {
+            temEventos ? (
+              porDia.map((grupo) => (
+                <section class="dia">
+                  <h2 class="art-h2">{tituloDia(grupo.dia)}</h2>
+                  <ul class="lista">
+                    {grupo.lista.map((e) => (
+                      <li>
+                        <FestaCard evento={e} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))
+            ) : (
+              <section class="dia">
+                <h2 class="art-h2">Próximos eventos</h2>
+                <ul class="lista">
+                  {linhas.map((e) => (
+                    <li>
+                      <FestaCard evento={e} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          <h2 class="art-h2">Como funciona a TicketHubh</h2>
+          <p class="art-p">
+            A TicketHubh reúne as <a href="/eventos">festas em BH</a> com ingresso com desconto e te leva ao canal
+            oficial de venda de cada uma. Na porta você paga o valor cheio; entrando no grupo de descontos antes,
+            garante o seu nome com desconto.
+          </p>
+          <p class="art-p">
+            Vai fazer <a href="/blog/comemorar-aniversario-em-bh">aniversário em BH</a>? Dá para comemorar numa festa
+            que já vai acontecer, com entrada grátis e consumação para o aniversariante (varia por evento).
+          </p>
+          <p class="art-p">
+            A maioria das festas de Belo Horizonte é para maiores de 18 anos e pede documento oficial com foto na
+            entrada. A classificação de cada festa está no card acima e na página do evento. As listas e os descontos
+            saem primeiro no grupo no WhatsApp, então vale entrar antes de o lote virar.
+          </p>
+
+          <a class="cta-post" href={GRUPO_OFERTAS} target="_blank" rel="noopener">
+            Entrar no grupo de descontos
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+
+          <a class="voltar" href="/blog">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Voltar ao blog
+          </a>
+        </div>
+      </article>
+    </main>
+
+    <Footer />
+    <WhatsAppButton />
+    <CookieConsent />
+
+    <style is:global>
+      ::selection {
+        background: var(--marca);
+        color: #fff;
+      }
+    </style>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--texto);
+        background: #fff;
+      }
+      *:focus-visible {
+        outline: 2px solid var(--marca);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+
+      /* Hero do artigo (mesmo do blog/[slug].astro) */
+      .art-hero {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        min-height: clamp(300px, 46vh, 500px);
+        color: #fff;
+        overflow: hidden;
+        background: var(--fundo-escuro);
+      }
+      .art-hero__media {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .art-hero__poster {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(150deg,
+          color-mix(in srgb, var(--cor, var(--marca)) 88%, #fff) 0%,
+          color-mix(in srgb, var(--cor, var(--marca)) 74%, #000) 100%);
+      }
+      .art-hero__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 88%; /* desce o recorte: tampa o céu claro do topo */
+        z-index: 1;
+      }
+      .art-hero__scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(8, 8, 12, 0.15) 0%, rgba(8, 8, 12, 0.35) 45%, rgba(8, 8, 12, 0.85) 100%);
+      }
+      .art-hero__inner {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        max-width: 760px;
+        margin-inline: auto;
+        padding: 2.5rem 1.5rem 2.75rem;
+      }
+      .mig {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .mig a {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+      }
+      .mig a:hover {
+        color: #fff;
+      }
+      .art-hero__titulo {
+        margin: 0;
+        font-size: clamp(1.5rem, 3.4vw, 2.3rem);
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45);
+        text-wrap: balance;
+      }
+      .art-hero__meta {
+        margin: 0.9rem 0 0;
+        font-size: 0.95rem;
+        color: rgba(255, 255, 255, 0.9);
+      }
+      .sep {
+        margin: 0 0.5rem;
+      }
+
+      /* Corpo (mesma medida de leitura do artigo) */
+      .art-body {
+        max-width: 680px;
+        margin-inline: auto;
+        padding: 2.75rem 1.5rem 1rem;
+      }
+      .art-lead {
+        margin: 0 0 1.75rem;
+        font-size: 1.3rem;
+        line-height: 1.5;
+        font-weight: 500;
+        color: var(--texto);
+      }
+      .art-p {
+        margin: 0 0 1.35rem;
+        font-size: 1.12rem;
+        line-height: 1.75;
+        color: #2a2f36;
+      }
+      .art-p a {
+        color: var(--marca);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .art-p a:hover {
+        text-decoration: none;
+      }
+      .art-h2 {
+        margin: 2.5rem 0 1rem;
+        font-size: clamp(1.4rem, 3.4vw, 1.8rem);
+        line-height: 1.2;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: var(--texto);
+      }
+
+      /* Lista de festas — linhas no estilo .post do blog.astro */
+      .dia {
+        margin-bottom: 0.5rem;
+      }
+      .lista {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      /* As linhas de festa são o componente FestaCard (traz o próprio estilo). */
+
+      /* CTA e voltar (mesmos do artigo) */
+      .cta-post {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 1rem 0 1.25rem;
+        padding: 0.9rem 1.5rem;
+        background: var(--marca);
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-decoration: none;
+        border-radius: 12px;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      .cta-post:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--marca) 70%, #000);
+      }
+      .cta-post svg {
+        transition: transform 0.2s ease;
+      }
+      .cta-post:hover svg {
+        transform: translateX(3px);
+      }
+      .voltar {
+        display: flex;
+        width: fit-content;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 2rem 0 0;
+        font-weight: 700;
+        color: var(--marca);
+        text-decoration: none;
+      }
+      .voltar svg {
+        transition: transform 0.2s ease;
+      }
+      .voltar:hover svg {
+        transform: translateX(-3px);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cta-post,
+        .cta-post svg,
+        .voltar svg {
+          transition: none;
+        }
+      }
+    </style>
+  </body>
+</html>

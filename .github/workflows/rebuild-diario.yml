@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Rebuild diário do site (Deploy Hook da Vercel).
+#
+# POR QUÊ: o site é estático. Páginas baseadas em data — como
+# /blog/festas-esse-fim-de-semana-bh — só avançam quando o site é regerado.
+# Este workflow reconstrói o site 1x/dia para o "fim de semana vigente" andar
+# sozinho, sem você republicar à mão.
+#
+# SETUP MANUAL (uma vez, no painel):
+#   1. Vercel → Project (TicketAstro) → Settings → Git → Deploy Hooks:
+#      crie um hook na branch `main` (ex.: nome "rebuild-diario"). Copie a URL.
+#   2. GitHub → repo MdRhuan/TicketAstro → Settings → Secrets and variables →
+#      Actions → New repository secret:
+#        Name:  VERCEL_DEPLOY_HOOK_URL
+#        Value: (a URL do passo 1)
+#
+# Sem o secret, o job falha de propósito (não há deploy silencioso quebrado).
+# Para frescor menor que 1 dia seria preciso SSR/ISR, não este cron.
+# ─────────────────────────────────────────────────────────────────────────────
+name: Rebuild diário
+
+on:
+  schedule:
+    # 09:00 UTC = 06:00 em Brasília (BRT, -03:00), todos os dias.
+    # Horário de manhã cedo para a página já refletir o dia correto.
+    - cron: '0 9 * * *'
+  workflow_dispatch: {} # permite disparar manualmente pela aba Actions
+
+jobs:
+  disparar-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispara o Deploy Hook da Vercel
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "Secret VERCEL_DEPLOY_HOOK_URL não configurado. Veja o setup no topo deste arquivo." >&2
+            exit 1
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Deploy Hook disparado com sucesso."

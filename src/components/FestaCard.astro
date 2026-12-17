@@ -1,0 +1,216 @@
+---
+// ─────────────────────────────────────────────────────────────────────────────
+// CARD de festa (linha), reutilizável. Fonte ÚNICA do visual do card, usada na
+// página de fim de semana e nos blocos { festas: [...] } dos posts do blog — para
+// o card nunca divergir entre os dois lugares.
+//
+// Passe `evento` (objeto) ou `slug` (busca em eventos.ts). Slug inexistente não
+// renderiza nada (defensivo). Trata evento sem data ("Data a confirmar") e sem
+// local ("Local revelado no dia do evento"). Suprime "Estoril" na copy visível.
+// ─────────────────────────────────────────────────────────────────────────────
+import { getEvento, type Evento } from '../data/eventos';
+
+interface Props {
+  evento?: Evento;
+  slug?: string;
+}
+const { evento, slug } = Astro.props;
+const e: Evento | undefined = evento ?? (slug ? getEvento(slug) : undefined);
+
+// Formatação de data no fuso de São Paulo (o build roda em UTC).
+const semanaFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long' });
+const diaMesFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' });
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+function horaCurta(h: string): string {
+  const [hh, mm] = h.split(':');
+  return mm === '00' ? `${Number(hh)}h` : `${Number(hh)}h${mm}`;
+}
+// "Sábado, 19 de dezembro, às 22h". Sem data → "Data a confirmar"; sem hora, só a data.
+function quando(ev: Evento): string {
+  if (!ev.dataISO) return 'Data a confirmar';
+  const d = new Date(ev.dataISO + 'T12:00:00Z');
+  const base = `${cap(semanaFmt.format(d))}, ${diaMesFmt.format(d)}`;
+  return ev.horaAbertura ? `${base}, às ${horaCurta(ev.horaAbertura)}` : base;
+}
+// Local + bairro (depois do "|"), suprimindo "Estoril" (regra Rio Califórnia/Night Market).
+function localLinha(ev: Evento): string {
+  const base = ev.local || 'Local revelado no dia do evento';
+  const bairro = ev.endereco.split('|')[1]?.trim();
+  if (!bairro || /estoril/i.test(bairro)) return base;
+  return ev.local ? `${ev.local}, ${bairro}` : base;
+}
+const idade = e?.classificacao.match(/\d+/)?.[0];
+---
+
+{
+  e && (
+    <a class="fcard" href={`/eventos/${e.slug}`} style={`--cor:${e.cor}`}>
+      <div class="fcard__media">
+        <div class="fcard__poster" aria-hidden="true" />
+        <img
+          class="fcard__img"
+          src={e.imagem}
+          alt={`${e.nome} — festa em ${e.local || 'Belo Horizonte'}`}
+          loading="lazy"
+          decoding="async"
+          width="300"
+          height="375"
+          onerror="this.closest('.fcard__media').classList.add('sem-foto')"
+        />
+      </div>
+      <div class="fcard__body">
+        <h3 class="fcard__titulo">{e.nome}</h3>
+        <p class="fcard__quando">{quando(e)}</p>
+        <p class="fcard__onde">
+          {localLinha(e)}
+          {idade && <span class="fcard__idade">{idade}+</span>}
+        </p>
+        <span class="fcard__cta">
+          Ver ingressos com desconto
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </div>
+      <svg class="fcard__seta" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  )
+}
+
+<style>
+  .fcard {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid #ececec;
+    text-decoration: none;
+    color: inherit;
+  }
+  .fcard__media {
+    position: relative;
+    flex: none;
+    width: 104px;
+    aspect-ratio: 4 / 5;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--cor, var(--marca));
+  }
+  .fcard__poster {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(150deg,
+      color-mix(in srgb, var(--cor, var(--marca)) 88%, #fff) 0%,
+      color-mix(in srgb, var(--cor, var(--marca)) 74%, #000) 100%);
+  }
+  .fcard__poster::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.4px);
+    background-size: 14px 14px;
+    mask-image: linear-gradient(160deg, #000, transparent 78%);
+  }
+  .fcard__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+  }
+  .fcard__media.sem-foto .fcard__img {
+    display: none;
+  }
+  .fcard__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1;
+    min-width: 0;
+  }
+  .fcard__titulo {
+    margin: 0;
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--texto);
+    transition: color 0.16s ease;
+  }
+  .fcard:hover .fcard__titulo {
+    color: var(--marca);
+  }
+  .fcard__quando {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--texto);
+  }
+  .fcard__onde {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--texto-muted);
+  }
+  .fcard__idade {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--texto);
+    background: var(--superficie);
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+  }
+  .fcard__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--marca);
+  }
+  .fcard__cta svg {
+    transition: transform 0.2s ease;
+  }
+  .fcard:hover .fcard__cta svg {
+    transform: translateX(3px);
+  }
+  .fcard__seta {
+    flex: none;
+    color: #c7c7cf;
+    transition: transform 0.18s ease, color 0.18s ease;
+  }
+  .fcard:hover .fcard__seta {
+    color: var(--marca);
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 560px) {
+    .fcard {
+      gap: 1rem;
+    }
+    .fcard__media {
+      width: 84px;
+      border-radius: 10px;
+    }
+    .fcard__seta {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fcard__titulo,
+    .fcard__seta,
+    .fcard__cta svg {
+      transition: none;
+    }
+  }
+</style>

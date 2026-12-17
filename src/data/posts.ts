@@ -3,17 +3,21 @@
 // FOTO: public/blog/<slug>.jpg  (sem foto → fallback autoral com a `cor`)
 //
 // CORPO: cada item do array `corpo` é um parágrafo (string), um subtítulo
-// (objeto { h2: '...' }), uma lista ({ lista: ['item', ...] }) ou uma lista de
-// links ({ listaLinks: [{ texto, href }] }). O template renderiza string como <p>,
-// { h2 } como <h2>, { lista } como <ul> e { listaLinks } como <ul> de <a>.
+// (objeto { h2: '...' }), uma lista ({ lista: ['item', ...] }), uma lista de
+// links ({ listaLinks: [{ texto, href }] }) ou um bloco de festas
+// ({ festas: ['slug-do-evento', ...] }). O template renderiza string como <p>,
+// { h2 } como <h2>, { lista } como <ul>, { listaLinks } como <ul> de <a> e
+// { festas } como cards de festa (FestaCard, puxando os dados de eventos.ts).
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Bloco do corpo do artigo: texto corrido, subtítulo, lista ou lista de links.
+// Bloco do corpo do artigo: texto, subtítulo, lista, lista de links ou festas.
+// `festas` recebe slugs de eventos.ts; slug inexistente é ignorado (não renderiza).
 export type BlocoCorpo =
   | string
   | { h2: string }
   | { lista: string[] }
-  | { listaLinks: { texto: string; href: string }[] };
+  | { listaLinks: { texto: string; href: string }[] }
+  | { festas: string[] };
 
 export interface Post {
   slug: string;
@@ -21,7 +25,7 @@ export interface Post {
   tituloHero?: string; // opcional: título curto exibido no hero (<h1>); cai em `titulo` se ausente
   resumo: string;
   categoria: string; // Guia | Cena | Dicas | Bastidores
-  autor: string;
+  autor?: string; // opcional: byline. Vazio/ausente → não exibe autor (nem no card nem no schema, que cai na Organização TicketHubh)
   dataISO: string;
   dataLabel: string;
   tempoLeitura: number; // minutos
@@ -41,7 +45,6 @@ export const posts: Post[] = [
     resumo:
       'As festas de Carnaval 2027 confirmadas em Belo Horizonte: Mixed by Mixed, Mineirinha, Esbórnia e Arca de Noé. Veja a programação e garanta desconto.',
     categoria: 'Guia',
-    autor: 'Redação TicketHubh',
     dataISO: '2026-11-20',
     dataLabel: '20 NOV 2026',
     tempoLeitura: 3,
@@ -57,17 +60,13 @@ export const posts: Post[] = [
       'A Raro é um dos selos de festa mais conhecidos de Belo Horizonte, especializado em festas temáticas com atrações nacionais. O line-up passa por pagode, funk e música eletrônica, dependendo da edição. As festas da Raro são itinerantes: o local muda a cada data, então confirme sempre o endereço no link oficial de cada festa.',
       'No Carnaval 2027, a Raro confirmou três festas. A data e o local de cada uma ficam na página da festa:',
       {
-        listaLinks: [
-          { texto: 'Mixed by Mixed', href: '/eventos/mixed-by-mixed' },
-          { texto: 'Mineirinha', href: '/eventos/mineirinha' },
-          { texto: 'Esbórnia', href: '/eventos/esbornia' },
-        ],
+        festas: ['mixed-by-mixed', 'mineirinha', 'esbornia'],
       },
 
       { h2: 'Arca de Noé, da NaSala' },
       'A Arca de Noé é a festa da NaSala para o Carnaval: o bloco que virou festa, conhecido pelo clima de fantasia. Como as festas da NaSala não têm endereço fixo, a data e o local ficam na página da festa:',
       {
-        listaLinks: [{ texto: 'Arca de Noé', href: '/eventos/arca-de-noe' }],
+        festas: ['arca-de-noe'],
       },
 
       { h2: 'Como garantir o seu lugar com desconto' },
@@ -122,7 +121,6 @@ export const posts: Post[] = [
     resumo:
       'Junte a galera e comemore seu aniversário em BH: entrada grátis, até R$ 500 em consumação e desconto para os convidados.',
     categoria: 'Dicas',
-    autor: 'Redação TicketHubh',
     dataISO: '2026-10-11',
     dataLabel: '11 OUT 2026',
     tempoLeitura: 3,

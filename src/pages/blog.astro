@@ -1,16 +1,22 @@
 ---
 import { Image } from 'astro:assets';
 import capaBlog from '../assets/CapaBlog.webp';
+import capaFestas from '../assets/CapaFestas.webp';
 import BaseHead from '../components/BaseHead.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { posts } from '../data/posts';
+import { eventos, eventoPassado } from '../data/eventos';
 
 const ordenados = [...posts].sort((a, b) => b.dataISO.localeCompare(a.dataISO));
 const destaque = ordenados.find((p) => p.destaque) ?? ordenados[0];
 const resto = ordenados.filter((p) => p.slug !== destaque.slug);
+
+// Há réveillon futuro cadastrado? Controla o banner sazonal de Ano Novo — ele
+// some sozinho depois de 31/12 (no próximo build), igual à página de réveillon.
+const temReveillon = eventos.some((e) => /reveillon/i.test(e.slug) && !!e.dataISO && !eventoPassado(e));
 ---
 
 <html lang="pt-BR">
@@ -43,6 +49,61 @@ const resto = ordenados.filter((p) => p.slug !== destaque.slug);
       </header>
 
       <div class="blog-wrap">
+        {temReveillon && (
+          <a class="fds-banner fds-banner--reveillon" href="/blog/festas-reveillon-bh">
+            <div class="fds-banner__media">
+              <Image
+                class="fds-banner__img"
+                src={capaFestas}
+                widths={[320, 480, 640]}
+                sizes="(max-width: 640px) 100vw, 300px"
+                quality={70}
+                alt="Público em uma festa em Belo Horizonte"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+            <div class="fds-banner__body">
+              <span class="fds-banner__eyebrow">Especial de Ano Novo</span>
+              <h2 class="fds-banner__titulo">Os melhores réveillons de BH</h2>
+              <p class="fds-banner__texto">O Réveillon do Night e o Réveillon do Raro: o que está incluído, o horário e o ingresso com desconto de cada um.</p>
+              <span class="fds-banner__cta">
+                Ver os réveillons
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </div>
+          </a>
+        )}
+
+        <!-- Destaque fixo: guia dinâmico das festas do fim de semana (rota própria, não um post) -->
+        <a class="fds-banner" href="/blog/festas-esse-fim-de-semana-bh">
+          <div class="fds-banner__media">
+            <Image
+              class="fds-banner__img"
+              src={capaFestas}
+              widths={[320, 480, 640]}
+              sizes="(max-width: 640px) 100vw, 300px"
+              quality={70}
+              alt="Público em uma festa ao entardecer em Belo Horizonte"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+          <div class="fds-banner__body">
+            <span class="fds-banner__eyebrow">Guia da semana</span>
+            <h2 class="fds-banner__titulo">Festas esse fim de semana em BH</h2>
+            <p class="fds-banner__texto">Sexta, sábado e domingo: o horário, o local e o ingresso com desconto de cada festa, numa página só.</p>
+            <span class="fds-banner__cta">
+              Ver as festas do fim de semana
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </div>
+        </a>
+
         <!-- Destaque -->
         <a class="feat" href={`/blog/${destaque.slug}`} style={`--cor:${destaque.cor}`}>
           <div class="feat__media">
@@ -63,7 +124,11 @@ const resto = ordenados.filter((p) => p.slug !== destaque.slug);
             <h2 class="feat__titulo">{destaque.titulo}</h2>
             <p class="feat__resumo">{destaque.resumo}</p>
             <p class="feat__meta">
-              {destaque.autor}<span class="sep" aria-hidden="true">·</span>{destaque.dataLabel}<span class="sep" aria-hidden="true">·</span>{destaque.tempoLeitura} min de leitura
+              {destaque.autor && (
+                <Fragment>
+                  {destaque.autor}<span class="sep" aria-hidden="true">·</span>
+                </Fragment>
+              )}{destaque.dataLabel}<span class="sep" aria-hidden="true">·</span>{destaque.tempoLeitura} min de leitura
             </p>
             <span class="feat__cta">
               Ler artigo
@@ -100,7 +165,11 @@ const resto = ordenados.filter((p) => p.slug !== destaque.slug);
                       <h3 class="post__titulo">{p.titulo}</h3>
                       <p class="post__resumo">{p.resumo}</p>
                       <p class="post__meta">
-                        {p.autor}<span class="sep" aria-hidden="true">·</span>{p.dataLabel}<span class="sep" aria-hidden="true">·</span>{p.tempoLeitura} min
+                        {p.autor && (
+                          <Fragment>
+                            {p.autor}<span class="sep" aria-hidden="true">·</span>
+                          </Fragment>
+                        )}{p.dataLabel}<span class="sep" aria-hidden="true">·</span>{p.tempoLeitura} min
                       </p>
                     </div>
                     <svg class="post__seta" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
@@ -189,6 +258,109 @@ const resto = ordenados.filter((p) => p.slug !== destaque.slug);
         max-width: 1140px;
         margin-inline: auto;
         padding: 3rem 1.5rem 4.5rem;
+      }
+
+      /* Destaque fixo do guia de fim de semana (distinto do card editorial) */
+      .fds-banner {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 1.5rem;
+        align-items: center;
+        margin-bottom: 2.5rem;
+        padding: 0.6rem;
+        border: 1px solid var(--borda);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--marca) 5%, #fff);
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      }
+      .fds-banner:hover {
+        transform: translateY(-3px);
+        border-color: color-mix(in srgb, var(--marca) 35%, var(--borda));
+        box-shadow: 0 20px 40px -26px color-mix(in srgb, var(--marca) 55%, #000);
+      }
+      /* Variante dourada do banner de Réveillon (distingue do azul do fim de semana).
+         Dourado só nas partes decorativas; texto em dourado escuro (passa 4,5:1). */
+      .fds-banner--reveillon {
+        background: color-mix(in srgb, #c9a227 7%, #fff);
+      }
+      .fds-banner--reveillon:hover {
+        border-color: color-mix(in srgb, #c9a227 40%, var(--borda));
+        box-shadow: 0 20px 40px -26px color-mix(in srgb, #c9a227 55%, #000);
+      }
+      .fds-banner--reveillon .fds-banner__eyebrow,
+      .fds-banner--reveillon .fds-banner__cta {
+        color: #7a5a00;
+      }
+      .fds-banner__media {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: 13px;
+        overflow: hidden;
+        background: var(--fundo-escuro);
+      }
+      .fds-banner__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 80%;
+      }
+      .fds-banner__body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.4rem 0.75rem 0.4rem 0;
+      }
+      .fds-banner__eyebrow {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--marca);
+      }
+      .fds-banner__titulo {
+        margin: 0;
+        font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+        line-height: 1.1;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: var(--texto);
+      }
+      .fds-banner__texto {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: var(--texto-2);
+        max-width: 52ch;
+      }
+      .fds-banner__cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.2rem;
+        font-weight: 700;
+        color: var(--marca);
+      }
+      .fds-banner__cta svg {
+        transition: transform 0.2s ease;
+      }
+      .fds-banner:hover .fds-banner__cta svg {
+        transform: translateX(3px);
+      }
+      @media (max-width: 640px) {
+        .fds-banner {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .fds-banner__media {
+          aspect-ratio: 16 / 9;
+        }
+        .fds-banner__body {
+          padding: 1rem 1rem 1.1rem;
+        }
       }
 
       /* Tag de categoria sobre a imagem (linguagem do banner de /eventos) */
@@ -421,6 +593,8 @@ const resto = ordenados.filter((p) => p.slug !== destaque.slug);
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .fds-banner,
+        .fds-banner__cta svg,
         .feat,
         .feat__cta svg,
         .post__titulo,

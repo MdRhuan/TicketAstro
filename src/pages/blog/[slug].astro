@@ -6,6 +6,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import CookieConsent from '../../components/CookieConsent.astro';
+import FestaCard from '../../components/FestaCard.astro';
 import { posts, type Post } from '../../data/posts';
 
 export function getStaticPaths() {
@@ -38,6 +39,7 @@ function contaPalavras(post: Post): number {
     if (typeof b === 'string') textos.push(b);
     else if ('h2' in b) textos.push(b.h2);
     else if ('listaLinks' in b) textos.push(b.listaLinks.map((it) => it.texto).join(' '));
+    else if ('festas' in b) continue; // cards de festa não entram na contagem de palavras
     else textos.push(b.lista.join(' '));
   }
   return textos.join(' ').trim().split(/\s+/).filter(Boolean).length;
@@ -52,7 +54,7 @@ const jsonLd = {
   datePublished: p.dataISO,
   // Sem campo de data de modificação no post; igual à publicação (nunca editado).
   dateModified: p.dataISO,
-  author: { '@type': 'Organization', name: p.autor },
+  author: p.autor ? { '@type': 'Organization', name: p.autor } : { '@id': new URL('/#organization', site).href },
   publisher: { '@id': new URL('/#organization', site).href },
   mainEntityOfPage: new URL(`/blog/${p.slug}/`, site).href,
   articleSection: p.categoria,
@@ -99,7 +101,11 @@ const jsonLd = {
             </nav>
             <h1 class="art-hero__titulo">{p.tituloHero ?? p.titulo}</h1>
             <p class="art-hero__meta">
-              {p.autor}<span class="sep" aria-hidden="true">·</span>{p.dataLabel}<span class="sep" aria-hidden="true">·</span>{p.tempoLeitura} min de leitura
+              {p.autor && (
+                <Fragment>
+                  {p.autor}<span class="sep" aria-hidden="true">·</span>
+                </Fragment>
+              )}{p.dataLabel}<span class="sep" aria-hidden="true">·</span>{p.tempoLeitura} min de leitura
             </p>
           </div>
         </header>
@@ -115,6 +121,16 @@ const jsonLd = {
                   {bloco.listaLinks.map((it) => (
                     <li>
                       <a href={it.href}>{it.texto}</a>
+                    </li>
+                  ))}
+                </ul>
+              );
+            if ('festas' in bloco)
+              return (
+                <ul class="art-festas">
+                  {bloco.festas.map((slug) => (
+                    <li>
+                      <FestaCard slug={slug} />
                     </li>
                   ))}
                 </ul>
@@ -353,6 +369,12 @@ const jsonLd = {
         outline: 2px solid var(--marca);
         outline-offset: 2px;
         border-radius: 3px;
+      }
+      /* Bloco de festas: lista reset; os divisores vêm do próprio FestaCard */
+      .art-festas {
+        list-style: none;
+        margin: 0 0 1.5rem;
+        padding: 0;
       }
       .voltar {
         display: flex; /* própria linha, abaixo da CTA */

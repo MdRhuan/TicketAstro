@@ -1,0 +1,408 @@
+---
+// ─────────────────────────────────────────────────────────────────────────────
+// PÁGINA SAZONAL: "Festas de Réveillon em BH".
+// URL fixa: /blog/festas-reveillon-bh
+//
+// Lista os réveillons cadastrados em src/data/eventos.ts (slug com "reveillon")
+// que ainda vão acontecer, usando o componente FestaCard. Segue o padrão visual
+// do blog (hero + breadcrumb + corpo .art-* + cards). Depois de 31/12 a lista
+// esvazia sozinha e cai no fallback (próximos eventos) no próximo build.
+// ─────────────────────────────────────────────────────────────────────────────
+import { Image } from 'astro:assets';
+import capaFestas from '../../assets/CapaFestas.webp';
+import BaseHead from '../../components/BaseHead.astro';
+import Breadcrumbs from '../../components/schema/Breadcrumbs.astro';
+import { imagemLocal } from '../../lib/imagem';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import WhatsAppButton from '../../components/WhatsAppButton.astro';
+import CookieConsent from '../../components/CookieConsent.astro';
+import FestaCard from '../../components/FestaCard.astro';
+import { eventos, eventosFuturos, eventoPassado, fimEvento, GRUPO_OFERTAS, type Evento } from '../../data/eventos';
+
+const site = Astro.site!;
+
+// Réveillons cadastrados que ainda vão acontecer, mais cedo primeiro.
+const reveillons = eventos
+  .filter((e) => /reveillon/i.test(e.slug) && !!e.dataISO && !eventoPassado(e))
+  .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.nome.localeCompare(b.nome));
+
+const temReveillon = reveillons.length > 0;
+
+// Fallback (depois que a virada passa): os próximos 6 eventos futuros.
+const proximos: Evento[] = temReveillon
+  ? []
+  : [...eventosFuturos].sort((a, b) => a.dataISO.localeCompare(b.dataISO)).slice(0, 6);
+const linhas = temReveillon ? reveillons : proximos;
+
+// Data da virada para a linha de meta ("31 de dezembro"), tirada do 1º réveillon.
+const diaMesFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' });
+const dataVirada = temReveillon ? diaMesFmt.format(new Date(reveillons[0].dataISO + 'T12:00:00Z')) : '';
+const idadeDe = (e: Evento) => e.classificacao.match(/\d+/)?.[0];
+
+// ── Schema Event (espelha o da página de detalhe, sem @context por ser aninhado) ──
+function eventoSchema(e: Evento) {
+  const fim = fimEvento(e);
+  const idade = idadeDe(e);
+  const imagens = [
+    ...(e.imagemHero ? [new URL(imagemLocal(e.imagemHero), site).href] : []),
+    new URL(imagemLocal(e.imagem), site).href,
+  ];
+  const ofertas = e.ingressos.flatMap((t) =>
+    t.lotes
+      .filter((l) => l.preco > 0)
+      .map((l) => ({
+        '@type': 'Offer',
+        name: `${t.tipo} · ${l.nome}`,
+        price: l.preco,
+        priceCurrency: 'BRL',
+        availability: l.estado === 'esgotado' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+        url: e.linkCompra,
+      })),
+  );
+  return {
+    '@type': 'Event',
+    name: e.nome,
+    url: new URL(`/eventos/${e.slug}/`, site).href,
+    startDate: `${e.dataISO}T${e.horaAbertura}:00-03:00`,
+    ...(fim ? { endDate: fim } : {}),
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    ...(idade ? { typicalAgeRange: `${idade}-` } : {}),
+    location: {
+      '@type': 'Place',
+      ...(e.local ? { name: e.local } : {}),
+      address: {
+        '@type': 'PostalAddress',
+        ...(e.endereco ? { streetAddress: e.endereco.replace(/\s*\|\s*/g, ', ') } : {}),
+        addressLocality: e.cidade,
+        addressRegion: 'MG',
+        addressCountry: 'BR',
+      },
+    },
+    image: imagens,
+    description: e.descricao,
+    ...(e.produtora ? { organizer: { '@type': 'Organization', name: e.produtora } } : {}),
+    ...(ofertas.length ? { offers: ofertas } : {}),
+  };
+}
+
+// ItemList dos réveillons — só quando há réveillon confirmado.
+const itemListJsonLd = temReveillon
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Os melhores réveillons de BH',
+      itemListElement: reveillons.map((e, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: new URL(`/eventos/${e.slug}/`, site).href,
+        item: eventoSchema(e),
+      })),
+    }
+  : null;
+
+// ── SEO ──
+const titulo = 'Os melhores réveillons de BH em 2027 | TicketHubh';
+const desc =
+  'Os melhores réveillons de BH em 2027: Réveillon do Night e Réveillon do Raro, com open bar, line-up e ingresso com desconto. 31/12, 18+. Garanta o seu nome.';
+// OG social: banner landscape (16/9) de um dos réveillons; sem banner, o BaseHead
+// cai na Capa padrão (também landscape). Evita a capa retrato cortada no WhatsApp.
+const ogImagem = reveillons.find((e) => e.imagemHero)?.imagemHero;
+---
+
+<html lang="pt-BR">
+  <head>
+    <BaseHead title={titulo} description={desc} image={ogImagem} type="article" />
+    {itemListJsonLd && <script type="application/ld+json" set:html={JSON.stringify(itemListJsonLd)} />}
+    <Breadcrumbs
+      items={[
+        { name: 'Blog', path: '/blog' },
+        { name: 'Os melhores réveillons de BH', path: '/blog/festas-reveillon-bh' },
+      ]}
+    />
+  </head>
+
+  <body>
+    <Nav />
+
+    <main>
+      <article class="art">
+        <header class="art-hero" style="--cor: var(--marca)">
+          <div class="art-hero__media">
+            <div class="art-hero__poster" aria-hidden="true"></div>
+            <Image
+              class="art-hero__img"
+              src={capaFestas}
+              widths={[800, 1280, 1920, 2400]}
+              sizes="100vw"
+              quality={72}
+              alt="Público em uma festa ao entardecer em Belo Horizonte"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <div class="art-hero__scrim"></div>
+          </div>
+          <div class="art-hero__inner">
+            <nav class="mig" aria-label="Você está em">
+              <a href="/blog">Blog</a>
+              <span aria-hidden="true">›</span>
+              <span>Guia</span>
+            </nav>
+            <h1 class="art-hero__titulo">Os melhores réveillons de BH</h1>
+            {temReveillon && <p class="art-hero__meta">A virada em Belo Horizonte<span class="sep" aria-hidden="true">·</span>{dataVirada}</p>}
+          </div>
+        </header>
+
+        <div class="art-body">
+          <p class="art-lead">
+            {
+              temReveillon
+                ? 'Réveillon em BH não combina com última hora: a cada lote o preço sobe e os melhores lugares vão primeiro. Aqui estão os réveillons de 2027 na cidade, cada um com o que está incluído, o horário e o link para garantir com desconto. Escolha a sua virada e garanta o nome antes do próximo lote.'
+                : 'As festas de Réveillon de 2027 já passaram. Veja os próximos eventos confirmados em Belo Horizonte.'
+            }
+          </p>
+
+          <section class="dia">
+            <h2 class="art-h2">{temReveillon ? 'Os réveillons confirmados em BH' : 'Próximos eventos'}</h2>
+            <ul class="lista">
+              {linhas.map((e) => (
+                <li>
+                  <FestaCard evento={e} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <h2 class="art-h2">Como funciona a TicketHubh</h2>
+          <p class="art-p">
+            A TicketHubh reúne as <a href="/eventos">festas em BH</a> com ingresso com desconto e te leva ao canal
+            oficial de venda de cada uma. Na porta você paga o valor cheio; entrando no grupo de descontos antes,
+            garante o seu nome com desconto.
+          </p>
+          <p class="art-p">
+            Os réveillons de BH são para maiores de 18 anos e pedem documento oficial com foto na entrada. O que está
+            incluído em cada um (open bar, open food, line-up) está na página da festa. As listas e os descontos saem
+            primeiro no grupo no WhatsApp, então vale entrar antes de o lote virar.
+          </p>
+
+          <a class="cta-post" href={GRUPO_OFERTAS} target="_blank" rel="noopener">
+            Entrar no grupo de descontos
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+
+          <a class="voltar" href="/blog">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Voltar ao blog
+          </a>
+        </div>
+      </article>
+    </main>
+
+    <Footer />
+    <WhatsAppButton />
+    <CookieConsent />
+
+    <style is:global>
+      ::selection {
+        background: var(--marca);
+        color: #fff;
+      }
+    </style>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: var(--texto);
+        background: #fff;
+      }
+      *:focus-visible {
+        outline: 2px solid var(--marca);
+        outline-offset: 3px;
+        border-radius: 6px;
+      }
+
+      /* Hero do artigo (mesmo do blog/[slug].astro) */
+      .art-hero {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        min-height: clamp(300px, 46vh, 500px);
+        color: #fff;
+        overflow: hidden;
+        background: var(--fundo-escuro);
+      }
+      .art-hero__media {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .art-hero__poster {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(150deg,
+          color-mix(in srgb, var(--cor, var(--marca)) 88%, #fff) 0%,
+          color-mix(in srgb, var(--cor, var(--marca)) 74%, #000) 100%);
+      }
+      .art-hero__img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 88%;
+        z-index: 1;
+      }
+      .art-hero__scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(8, 8, 12, 0.15) 0%, rgba(8, 8, 12, 0.35) 45%, rgba(8, 8, 12, 0.85) 100%);
+      }
+      .art-hero__inner {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        max-width: 760px;
+        margin-inline: auto;
+        padding: 2.5rem 1.5rem 2.75rem;
+      }
+      .mig {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .mig a {
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+      }
+      .mig a:hover {
+        color: #fff;
+      }
+      .art-hero__titulo {
+        margin: 0;
+        font-size: clamp(1.5rem, 3.4vw, 2.3rem);
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45);
+        text-wrap: balance;
+      }
+      .art-hero__meta {
+        margin: 0.9rem 0 0;
+        font-size: 0.95rem;
+        color: rgba(255, 255, 255, 0.9);
+      }
+      .sep {
+        margin: 0 0.5rem;
+      }
+
+      /* Corpo (mesma medida de leitura do artigo) */
+      .art-body {
+        max-width: 680px;
+        margin-inline: auto;
+        padding: 2.75rem 1.5rem 1rem;
+      }
+      .art-lead {
+        margin: 0 0 1.75rem;
+        font-size: 1.3rem;
+        line-height: 1.5;
+        font-weight: 500;
+        color: var(--texto);
+      }
+      .art-p {
+        margin: 0 0 1.35rem;
+        font-size: 1.12rem;
+        line-height: 1.75;
+        color: #2a2f36;
+      }
+      .art-p a {
+        color: var(--marca);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .art-p a:hover {
+        text-decoration: none;
+      }
+      .art-h2 {
+        margin: 2.5rem 0 1rem;
+        font-size: clamp(1.4rem, 3.4vw, 1.8rem);
+        line-height: 1.2;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: var(--texto);
+      }
+
+      /* Lista de festas (os cards trazem o próprio estilo via FestaCard) */
+      .dia {
+        margin-bottom: 0.5rem;
+      }
+      .lista {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* CTA e voltar (mesmos do artigo) */
+      .cta-post {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 1rem 0 1.25rem;
+        padding: 0.9rem 1.5rem;
+        background: var(--marca);
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-decoration: none;
+        border-radius: 12px;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      .cta-post:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--marca) 70%, #000);
+      }
+      .cta-post svg {
+        transition: transform 0.2s ease;
+      }
+      .cta-post:hover svg {
+        transform: translateX(3px);
+      }
+      .voltar {
+        display: flex;
+        width: fit-content;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 2rem 0 0;
+        font-weight: 700;
+        color: var(--marca);
+        text-decoration: none;
+      }
+      .voltar svg {
+        transition: transform 0.2s ease;
+      }
+      .voltar:hover svg {
+        transform: translateX(-3px);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cta-post,
+        .cta-post svg,
+        .voltar svg {
+          transition: none;
+        }
+      }
+    </style>
+  </body>
+</html>
