@@ -105,7 +105,7 @@ const jsonLd = {
                 <Fragment>
                   {p.autor}<span class="sep" aria-hidden="true">·</span>
                 </Fragment>
-              )}{p.dataLabel}<span class="sep" aria-hidden="true">·</span>{p.tempoLeitura} min de leitura
+              )}<time datetime={p.dataISO}>{p.dataLabel}</time><span class="sep" aria-hidden="true">·</span>{p.tempoLeitura} min de leitura
             </p>
           </div>
         </header>
@@ -156,6 +156,25 @@ const jsonLd = {
                 <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </a>
+          )}
+
+          {p.faq && p.faq.length > 0 && (
+            <section class="art-faq" aria-labelledby="art-faq-titulo">
+              <h2 class="art-h2" id="art-faq-titulo">Perguntas frequentes</h2>
+              <div class="art-faq__lista">
+                {p.faq.map((item) => (
+                  <details class="art-faq__item">
+                    <summary class="art-faq__q">
+                      <span>{item.pergunta}</span>
+                      <svg class="art-faq__ico" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </summary>
+                    <p class="art-faq__a">{item.resposta}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
           )}
 
           <a class="voltar" href="/blog">
@@ -419,6 +438,47 @@ const jsonLd = {
         transform: translateX(3px);
       }
 
+      /* FAQ (accordion nativo; HTML semântico, sem marcação FAQPage, igual ao de Produtoras) */
+      .art-faq {
+        margin-top: 2.75rem;
+      }
+      .art-faq__item {
+        border-bottom: 1px solid var(--borda);
+      }
+      .art-faq__item:first-of-type {
+        border-top: 1px solid var(--borda);
+      }
+      /* Pergunta = gatilho do accordion (<summary>); remove o marcador nativo e joga o chevron à direita */
+      .art-faq__q {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.1rem 0;
+        font-size: 1.12rem;
+        font-weight: 700;
+        color: var(--texto);
+        cursor: pointer;
+        list-style: none;
+      }
+      .art-faq__q::-webkit-details-marker {
+        display: none;
+      }
+      .art-faq__ico {
+        flex: none;
+        color: var(--texto-3);
+        transition: transform 0.2s ease;
+      }
+      .art-faq__item[open] .art-faq__ico {
+        transform: rotate(180deg);
+      }
+      .art-faq__a {
+        margin: 0 0 1.1rem;
+        font-size: 1.08rem;
+        line-height: 1.7;
+        color: #2a2f36;
+      }
+
       /* Continue lendo */
       .mais {
         max-width: 1140px;
@@ -512,6 +572,7 @@ const jsonLd = {
         .voltar svg,
         .cta-post,
         .cta-post svg,
+        .art-faq__ico,
         .mini__titulo {
           transition: none;
         }

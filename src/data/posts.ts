@@ -35,9 +35,96 @@ export interface Post {
   corpo: BlocoCorpo[]; // parágrafos, subtítulos e listas do artigo
   ctaTexto?: string; // opcional: rótulo do botão de ação no fim do post
   ctaLink?: string; // opcional: destino do botão (ex.: /eventos/<slug> ou wa.link)
+  faq?: { pergunta: string; resposta: string }[]; // opcional: perguntas frequentes (accordion <details> no fim do post; HTML semântico, sem FAQPage schema, igual ao de Produtoras)
 }
 
 export const posts: Post[] = [
+  {
+    slug: 'reveillon-bh-open-bar',
+    titulo: 'Réveillon open bar em BH: o que está incluso e quanto custa', // usado na tag <title> (SEO) e no card
+    tituloHero: 'Réveillon open bar em BH',
+    resumo:
+      'Réveillon open bar em BH na virada de 2027: o que está incluso no Night e no Raro, como funciona o preço por lote e como garantir o seu com desconto.',
+    categoria: 'Guia',
+    dataISO: '2026-12-22',
+    dataLabel: '22 DEZ 2026',
+    tempoLeitura: 4,
+    imagem: '/blog/CapaReveillonopenbar.webp', // capa própria do post (1672x941, ~133 KB; hero + OG)
+    cor: '#c9a227', // dourado da virada, igual ao tema de Réveillon do blog
+    corpo: [
+      'Belo Horizonte tem dois réveillons open bar para a virada de 2027, os dois no dia 31 de dezembro e para maiores de 18 anos. Abaixo, as informações gerais de cada festa e tudo o que está incluso no ingresso.',
+
+      { h2: 'Réveillon do Night 2027' },
+      'O Réveillon do Night é no Night Market, no Estoril, a 1.070 metros de altitude, com vista de BH. É uma festa de eletrônica em três espaços simultâneos, com open bar e open food premium inclusos no ingresso.',
+      'Informações gerais:',
+      {
+        lista: [
+          'Data: 31 de dezembro de 2026, quinta-feira.',
+          'Abertura: 22h.',
+          'Local: Night Market, Rua Wilson Rocha Lima, 137, Estoril, Belo Horizonte.',
+          'Idade: 18 anos.',
+        ],
+      },
+      'O que está incluso no ingresso:',
+      {
+        lista: [
+          'Full open bar.',
+          'Open food premium.',
+          'Três espaços simultâneos, com atrações ao longo da noite.',
+          'Vista de BH a 1.070 metros de altitude.',
+        ],
+      },
+      {
+        festas: ['reveillon-do-night-2027'],
+      },
+
+      { h2: 'Réveillon do Raro 2027' },
+      'O Réveillon do Raro é no Expominas, na Gameleira, em espaço coberto, das 22h às 6h. São oito horas de festa, então se chover a virada segue igual. É uma festa com line-up variado, do pagode ao eletrônico, com open bar premium e open food inclusos no ingresso.',
+      'Informações gerais:',
+      {
+        lista: [
+          'Data: 31 de dezembro de 2026, quinta-feira.',
+          'Horário: das 22h às 6h, oito horas de festa.',
+          'Local: Expominas, Avenida Amazonas, 6200, Gameleira, Belo Horizonte.',
+          'Idade: 18 anos, com documento oficial com foto na entrada.',
+          'Espaço coberto.',
+        ],
+      },
+      'O que está incluso no ingresso:',
+      {
+        lista: [
+          'Full open bar premium: Spaten, Jameson, Beefeater, Absolut, Red Bull, Campari, Aperol e Coca-Cola.',
+          'Full open food das 23h às 3h: massa farfalle, hambúrguer e batata frita.',
+          'Line-up de cinco atrações, de cinco estilos: Fred Freitas, Greg & Gont, Hott, Lucas & Vitor e Stoll.',
+        ],
+      },
+      {
+        festas: ['reveillon-do-raro-2027'],
+      },
+    ],
+    faq: [
+      {
+        pergunta: 'Onde fica cada réveillon?',
+        resposta:
+          'O Réveillon do Night é no Night Market, na Rua Wilson Rocha Lima, 137, no Estoril, em Belo Horizonte. O Réveillon do Raro é no Expominas, na Avenida Amazonas, 6200, na Gameleira, também em BH.',
+      },
+      {
+        pergunta: 'O que está incluso no ingresso de cada um?',
+        resposta:
+          'Nos dois, open bar e open food. No Raro, o open bar premium tem marcas como Spaten, Jameson, Beefeater, Absolut e Red Bull, com open food das 23h às 3h e line-up de cinco atrações, do pagode ao eletrônico. No Night, o ingresso inclui full open bar e open food premium, três espaços simultâneos e vista de BH a 1.070 metros.',
+      },
+      {
+        pergunta: 'Quanto custa o réveillon open bar em BH?',
+        resposta:
+          'O valor varia por lote e sobe conforme a virada se aproxima, então o preço atual fica na página de cada evento. Como open bar e open food já estão no ingresso, você não paga bebida nem comida à parte durante a virada.',
+      },
+      {
+        pergunta: 'Precisa de documento para entrar?',
+        resposta:
+          'As duas festas são para maiores de 18 anos. No Réveillon do Raro, a entrada é só com documento oficial com foto. Leve um documento com foto.',
+      },
+    ],
+  },
   {
     slug: 'festas-carnaval-2027-bh',
     titulo: 'Festas de Carnaval 2027 em BH: a programação confirmada', // usado na tag <title> (SEO) e no card
